@@ -1,6 +1,34 @@
-# 钟爱一生 | Postpartum Care Booking System
+# Zhong Ai Yi Sheng | Postpartum Care Booking System
 
-A responsive appointment booking application for 钟爱一生产后修复中心. The frontend and backend are written in TypeScript, using React, Node.js, Express, and PostgreSQL.
+A responsive appointment booking application for Zhong Ai Yi Sheng Postpartum Care Center. The frontend and backend are written in TypeScript, using React, Node.js, Express, and PostgreSQL.
+
+## Project Showcase
+
+Four screenshots captured on December 1, 2026, showing the customer booking flow and administrator scheduling tools.
+
+### Brand Homepage
+
+A soft pink visual identity with a clear introduction and an assessment booking call to action.
+
+![Brand Homepage](docs/screenshots/01-home.png)
+
+### Customer Booking
+
+Customers choose an available date and time for the default complimentary 90-minute assessment.
+
+![Customer Booking](docs/screenshots/02-booking.png)
+
+### Admin Availability Management
+
+Administrators confirm the default 10:00–19:00 week or configure multiple availability windows for each day.
+
+![Admin Availability Management](docs/screenshots/03-availability.png)
+
+### Weekly Appointment Calendar
+
+A visual weekly calendar distinguishes available and booked appointments. Administrators can reschedule bookings and update the calendar.
+
+![Weekly Appointment Calendar](docs/screenshots/04-calendar.png)
 
 ## Technology
 
@@ -13,12 +41,14 @@ A responsive appointment booking application for 钟爱一生产后修复中心.
 
 ## Features
 
-- Existing pink visual design, Chinese content, seven care services and Sacramento location.
-- Complimentary assessments last 90 minutes, with all appointment times displayed in `America/Los_Angeles`.
-- The only bookable service is 一对一免费评估 (90 minutes). The seven care services are informational, have no displayed duration, and prompt visitors to select the assessment first. Customers then select a date/time and submit their name and phone number.
-- Password-protected admin dashboard in the footer: bulk availability for up to 31 days, six preset daily slots from 10:00 to 19:00, custom dates/times, close/reopen slots, view/cancel bookings.
-- Existing reservations cannot be moved or closed directly. Cancellation removes contact details and closes the slot.
-- Bulk creation preserves manually closed slots. PostgreSQL exclusion constraints and transactions prevent overlapping active slots and concurrent duplicate bookings.
+- Soft pink visual design, Chinese content, seven informational care services and Sacramento location.
+- The default and only bookable service is Complimentary One-on-One Assessment, a complimentary 90-minute assessment. Customers select a date/time and enter their name and phone number without an extra service-selection step.
+- All appointment times use `America/Los_Angeles`.
+- Password-protected admin dashboard: confirm a default 10:00–19:00 week, set multiple availability windows per day, or mark days as closed.
+- Saving a weekly schedule replaces unbooked availability while preserving existing reservations. Only complete 90-minute slots are opened.
+- A visual weekly calendar shows available and booked slots. Administrators can close availability, view booking details, cancel appointments, or change a booked appointment's date and start time.
+- Rescheduling retains customer information and the booking ID, refreshes the calendar, and rejects time conflicts. Cancellation removes contact details and closes the slot.
+- PostgreSQL exclusion constraints and transactions prevent overlapping active slots and concurrent duplicate bookings.
 
 ## Quick start
 
@@ -35,7 +65,7 @@ npm run dev
 
 If `.env` already exists, keep it instead of copying over it. The local migration setup creates a private `.env` with generated credentials. The admin password is its `ADMIN_PASSWORD` value; it is never bundled into the frontend.
 
-Open http://localhost:5173. The API runs on http://127.0.0.1:3001; Vite proxies `/api` without requiring cross-origin credentials. Open **预约管理** in the footer to create availability. No customer appointments or open slots are seeded.
+Open http://localhost:5173. The API runs on http://127.0.0.1:3001; Vite proxies `/api` without requiring cross-origin credentials. Open **Appointment Management** in the footer to create availability. No customer appointments or open slots are seeded.
 
 The database is stored in a Docker named volume. `npm run db:down` stops it without deleting records. Do not run `docker compose down -v` unless you intend to erase the local database.
 
