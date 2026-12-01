@@ -1339,3 +1339,7 @@ footer button {
     font-size: 12px;
   }
 }
+
+.service-card > p {
+  white-space: pre-line;
+}
