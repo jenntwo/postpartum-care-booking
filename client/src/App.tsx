@@ -86,8 +86,7 @@ export default function Home() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true);
-  const [evaluationSelected, setEvaluationSelected] = useState(false),
-    [serviceReminder, setServiceReminder] = useState<string | null>(null),
+  const [serviceReminder, setServiceReminder] = useState<string | null>(null),
     [date, setDate] = useState(localDate()),
     [selected, setSelected] = useState(""),
     [name, setName] = useState(""),
@@ -169,7 +168,7 @@ export default function Home() {
   }
   async function book(e: React.FormEvent) {
     e.preventDefault();
-    if (!selected || !consent || !evaluationSelected) return;
+    if (!selected || !consent) return;
     setBusy(true);
     setError("");
     const s = slots.find((s) => s.id === selected);
@@ -372,34 +371,17 @@ export default function Home() {
             </div>
           </div>
           <form className="booking-panel" onSubmit={book}>
-            <button
-              type="button"
-              id="assessment-choice"
-              className={
-                "assessment-choice " + (evaluationSelected ? "active" : "")
-              }
-              aria-pressed={evaluationSelected}
-              onClick={() => setEvaluationSelected(true)}
-            >
+            <div id="assessment-choice" className="assessment-choice active" tabIndex={-1}>
               <Flower2 size={27} />
               <span>
-                <small>唯一可预约项目</small>
+                <small>默认预约项目</small>
                 <strong>{ASSESSMENT_NAME}</strong>
                 <span>1.5 小时（90 分钟） · 免费</span>
               </span>
-              <span className="assessment-status">
-                {evaluationSelected ? (
-                  <>
-                    <Check size={16} />
-                    已选择
-                  </>
-                ) : (
-                  "选择评估"
-                )}
-              </span>
-            </button>
+              <span className="assessment-status"><Check size={16} />默认项目</span>
+            </div>
             <p className="assessment-instruction">
-              请先选择一对一免费评估，再选择日期和时间。其他护理项目由评估后沟通安排。
+              直接选择日期和时间，即可预约一对一免费评估。其他护理项目由评估后沟通安排。
             </p>
             <div className="panel-title">
               <h3>选择预约时间</h3>
@@ -526,7 +508,7 @@ export default function Home() {
             )}
             <button
               className="primary submit"
-              disabled={busy || !selected || !consent || !evaluationSelected}
+              disabled={busy || !selected || !consent}
             >
               {busy ? "正在确认…" : "确认预约"}
               <Flower2 size={17} />
@@ -589,7 +571,7 @@ export default function Home() {
               <X />
             </button>
             <Flower2 size={32} />
-            <h2 id="assessment-reminder-title">请先选择一对一免费评估</h2>
+            <h2 id="assessment-reminder-title">请先预约一对一免费评估</h2>
             <p>
               「{serviceReminder}」仅作护理内容介绍，不能直接预约。请先预约 1.5
               小时的一对一免费评估，再根据你的情况安排适合的护理。
@@ -606,7 +588,7 @@ export default function Home() {
                   ?.scrollIntoView({ behavior: "smooth", block: "center" });
               }}
             >
-              去选择一对一免费评估
+              去选择预约时间
             </button>
           </section>
         </div>
