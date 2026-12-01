@@ -144,8 +144,23 @@ test("PostgreSQL booking lifecycle, concurrency and access controls", async () =
       id,
       name: "测试顾客",
       phone: "2025550123",
-      service: "骨盆修复",
+      service: "一对一免费评估",
     };
+    for (const service of [
+      "孕期按摩",
+      "骨盆修复",
+      "腹直肌分离修复",
+      "盆底肌康复",
+      "淋巴护理",
+      "疼痛管理",
+      "深层放松按摩",
+    ]) {
+      assert.equal(
+        (await request({ ...body, service })).status,
+        400,
+        "Informational care services cannot be booked",
+      );
+    }
     const concurrent = await Promise.all([request(body), request(body)]);
     assert.deepEqual(concurrent.map((r) => r.status).sort(), [200, 409]);
     const booked = (await request(undefined, true)).data.slots.find(

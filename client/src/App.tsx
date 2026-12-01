@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   PRESET_TIMES,
+  ASSESSMENT_NAME,
   timeRange,
   endTime,
 } from "../../shared/booking-config.js";
@@ -85,7 +86,8 @@ export default function Home() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true);
-  const [service, setService] = useState(0),
+  const [evaluationSelected, setEvaluationSelected] = useState(false),
+    [serviceReminder, setServiceReminder] = useState<string | null>(null),
     [date, setDate] = useState(localDate()),
     [selected, setSelected] = useState(""),
     [name, setName] = useState(""),
@@ -167,7 +169,7 @@ export default function Home() {
   }
   async function book(e: React.FormEvent) {
     e.preventDefault();
-    if (!selected || !consent) return;
+    if (!selected || !consent || !evaluationSelected) return;
     setBusy(true);
     setError("");
     const s = slots.find((s) => s.id === selected);
@@ -177,12 +179,12 @@ export default function Home() {
         id: selected,
         name,
         phone,
-        service: services[service].name,
+        service: ASSESSMENT_NAME,
       });
       setSuccess({
         date: s!.date,
         time: s!.time,
-        service: services[service].name,
+        service: ASSESSMENT_NAME,
         id: result.bookingId.slice(0, 8).toUpperCase(),
       });
       setSelected("");
@@ -308,29 +310,26 @@ export default function Home() {
               <div className="eyebrow">CARE, WITH INTENTION</div>
               <h2>从孕期到产后，全心照顾你。</h2>
             </div>
-            <p>选择你关注的项目，预约一对一免费评估。</p>
+            <p>以下为护理内容介绍，请先预约一对一免费评估。</p>
           </div>
           <div className="service-grid">
-            {services.map((s, i) => (
+            {services.map((s) => (
               <button
                 key={s.name}
-                className={"service-card " + (service === i ? "active" : "")}
-                onClick={() => setService(i)}
+                className="service-card information-card"
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setServiceReminder(s.name)}
               >
                 <div className="card-top">
                   <s.icon size={29} />
-                  <span className="radio">
-                    {service === i && <Check size={13} />}
-                  </span>
                 </div>
                 <small>{s.en}</small>
                 <h3>{s.name}</h3>
                 <p>{s.desc}</p>
                 <div className="card-bottom">
-                  <span>
-                    <Clock3 size={14} /> 1.5 小时
-                  </span>
-                  <span>{service === i ? "已选择" : "选择评估项目"}</span>
+                  <span>护理内容介绍</span>
+                  <span>请先预约免费评估</span>
                 </div>
               </button>
             ))}
@@ -356,9 +355,9 @@ export default function Home() {
             <div className="chosen">
               <Flower2 />
               <div>
-                <small>你关注的项目</small>
-                <strong>{services[service].name}</strong>
-                <span>免费评估 · 1.5 小时 / 时段</span>
+                <small>唯一可预约项目</small>
+                <strong>{ASSESSMENT_NAME}</strong>
+                <span>1.5 小时 / 时段 · 评估后安排护理</span>
               </div>
             </div>
             <div className="booking-help">
@@ -373,6 +372,35 @@ export default function Home() {
             </div>
           </div>
           <form className="booking-panel" onSubmit={book}>
+            <button
+              type="button"
+              id="assessment-choice"
+              className={
+                "assessment-choice " + (evaluationSelected ? "active" : "")
+              }
+              aria-pressed={evaluationSelected}
+              onClick={() => setEvaluationSelected(true)}
+            >
+              <Flower2 size={27} />
+              <span>
+                <small>唯一可预约项目</small>
+                <strong>{ASSESSMENT_NAME}</strong>
+                <span>1.5 小时（90 分钟） · 免费</span>
+              </span>
+              <span className="assessment-status">
+                {evaluationSelected ? (
+                  <>
+                    <Check size={16} />
+                    已选择
+                  </>
+                ) : (
+                  "选择评估"
+                )}
+              </span>
+            </button>
+            <p className="assessment-instruction">
+              请先选择一对一免费评估，再选择日期和时间。其他护理项目由评估后沟通安排。
+            </p>
             <div className="panel-title">
               <h3>选择预约时间</h3>
               <span>01 / DATE & TIME</span>
@@ -498,7 +526,7 @@ export default function Home() {
             )}
             <button
               className="primary submit"
-              disabled={busy || !selected || !consent}
+              disabled={busy || !selected || !consent || !evaluationSelected}
             >
               {busy ? "正在确认…" : "确认预约"}
               <Flower2 size={17} />
@@ -544,6 +572,45 @@ export default function Home() {
           预约管理
         </button>
       </footer>
+      {serviceReminder && (
+        <div className="overlay">
+          <section
+            className="modal assessment-reminder"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="assessment-reminder-title"
+          >
+            <button
+              type="button"
+              className="close"
+              aria-label="关闭评估提醒"
+              onClick={() => setServiceReminder(null)}
+            >
+              <X />
+            </button>
+            <Flower2 size={32} />
+            <h2 id="assessment-reminder-title">请先选择一对一免费评估</h2>
+            <p>
+              「{serviceReminder}」仅作护理内容介绍，不能直接预约。请先预约 1.5
+              小时的一对一免费评估，再根据你的情况安排适合的护理。
+            </p>
+            <button
+              type="button"
+              className="primary"
+              autoFocus
+              onClick={() => {
+                setServiceReminder(null);
+                document.getElementById("assessment-choice")?.focus();
+                document
+                  .getElementById("assessment-choice")
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+              }}
+            >
+              去选择一对一免费评估
+            </button>
+          </section>
+        </div>
+      )}
       {success && (
         <div className="overlay">
           <section
@@ -558,7 +625,7 @@ export default function Home() {
             <h2>你的评估时段，已留好。</h2>
             <p>请保存以下预约信息。</p>
             <div className="receipt">
-              <strong>{success.service} · 免费评估</strong>
+              <strong>{success.service}</strong>
               <p>
                 {success.date} · {timeRange(success.time)}
               </p>

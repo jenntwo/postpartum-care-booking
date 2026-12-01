@@ -1247,3 +1247,95 @@ footer button {
     font-size: 32px;
   }
 }
+.assessment-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 20px;
+  text-align: left;
+  background: #fffafb;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+}
+.assessment-choice.active {
+  background: var(--pink);
+  border-color: var(--rose);
+}
+.assessment-choice > svg {
+  color: var(--rose);
+  flex-shrink: 0;
+}
+.assessment-choice > span:nth-child(2) {
+  flex: 1;
+}
+.assessment-choice small,
+.assessment-choice strong,
+.assessment-choice > span:nth-child(2) > span {
+  display: block;
+}
+.assessment-choice small {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.assessment-choice strong {
+  font-size: 19px;
+  font-weight: 500;
+  margin-bottom: 7px;
+}
+.assessment-choice > span:nth-child(2) > span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.assessment-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--rose);
+  white-space: nowrap;
+}
+.assessment-instruction {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+  margin: 16px 0 28px;
+}
+.assessment-reminder {
+  max-width: 510px;
+  text-align: center;
+}
+.assessment-reminder > svg {
+  color: var(--rose);
+}
+.assessment-reminder h2 {
+  font-size: 25px;
+}
+.assessment-reminder .primary {
+  margin-top: 14px;
+}
+.information-card:hover {
+  border-color: #bd7a91;
+  background: #fff7f9;
+}
+@media (max-width: 480px) {
+  .assessment-choice {
+    padding: 15px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .assessment-choice strong {
+    font-size: 17px;
+  }
+  .assessment-status {
+    margin-left: 37px;
+  }
+  .assessment-reminder h2 {
+    font-size: 22px;
+  }
+  .information-card .card-bottom {
+    font-size: 12px;
+  }
+}

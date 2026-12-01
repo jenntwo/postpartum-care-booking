@@ -15,7 +15,7 @@ A responsive appointment booking application for 钟爱一生产后修复中心.
 
 - Existing pink visual design, Chinese content, seven care services and Sacramento location.
 - Complimentary assessments last 90 minutes, with all appointment times displayed in `America/Los_Angeles`.
-- Customers select a service, date and time and submit their name and phone number.
+- The only bookable service is 一对一免费评估 (90 minutes). The seven care services are informational, have no displayed duration, and prompt visitors to select the assessment first. Customers then select a date/time and submit their name and phone number.
 - Password-protected admin dashboard in the footer: bulk availability for up to 31 days, six preset daily slots from 10:00 to 19:00, custom dates/times, close/reopen slots, view/cancel bookings.
 - Existing reservations cannot be moved or closed directly. Cancellation removes contact details and closes the slot.
 - Bulk creation preserves manually closed slots. PostgreSQL exclusion constraints and transactions prevent overlapping active slots and concurrent duplicate bookings.

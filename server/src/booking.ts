@@ -4,7 +4,7 @@ import { z } from "zod";
 import {
   DURATION,
   PRESET_TIMES,
-  SERVICE_NAMES,
+  ASSESSMENT_NAME,
   minutes,
 } from "../../shared/booking-config.js";
 import { transaction } from "./db.js";
@@ -49,7 +49,7 @@ export const actionSchema = z.discriminatedUnion("action", [
       .string()
       .trim()
       .regex(/^\+?[\d\s()-]{7,25}$/),
-    service: z.string().refine((s) => SERVICE_NAMES.includes(s)),
+    service: z.literal(ASSESSMENT_NAME),
   }),
   z.object({ action: z.literal("preset"), date, endDate: date }),
   z.object({ action: z.literal("add"), date, time }),

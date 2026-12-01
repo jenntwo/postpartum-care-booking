@@ -7,15 +7,7 @@ export const PRESET_TIMES = [
   "16:00",
   "17:30",
 ];
-export const SERVICE_NAMES = [
-  "孕期按摩",
-  "骨盆修复",
-  "腹直肌分离修复",
-  "盆底肌康复",
-  "淋巴护理",
-  "疼痛管理",
-  "深层放松按摩",
-];
+export const ASSESSMENT_NAME = "一对一免费评估";
 export const minutes = (time: string) =>
   Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 export function endTime(time: string) {
