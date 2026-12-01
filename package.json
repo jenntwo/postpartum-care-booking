@@ -1,0 +1,48 @@
+{
+  "name": "massage-booking",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "tsx watch server/src/index.ts",
+    "dev:client": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && cross-env NODE_ENV=production vite build && tsc -p tsconfig.server.json",
+    "start": "node dist/server/src/index.js",
+    "db:migrate": "tsx server/src/migrate.ts",
+    "db:import": "tsx scripts/import-legacy.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "format": "prettier --write client/src server/src shared scripts tests",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose stop db"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.1",
+    "helmet": "^8.1.0",
+    "lucide-react": "^1.31.0",
+    "pg": "^8.16.3",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.19.19",
+    "@types/pg": "^8.15.5",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.2",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.5",
+    "typescript": "5.9.3",
+    "vite": "^8.4.0"
+  }
+}
