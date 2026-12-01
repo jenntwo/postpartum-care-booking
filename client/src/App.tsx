@@ -81,6 +81,8 @@ const weekDays = (start: string) => Array.from({length:7}, (_,i) => ({
   ranges: [{start: "10:00", end: "19:00"}], enabled: true,
 }));
 export default function Home() {
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduleTime, setRescheduleTime] = useState("");
   const [calendarDetail, setCalendarDetail] = useState("");
   const [week, setWeek] = useState(() => weekDays(localDate()));
   const [customWeek, setCustomWeek] = useState(false);
@@ -165,6 +167,7 @@ export default function Home() {
       setRecords((await api(undefined, true)).slots);
       await refresh();
       setNotice(result.message || "已保存");
+      return true;
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -243,6 +246,8 @@ export default function Home() {
               温柔守护<span>妈妈的健康与自信。</span>
             </h1>
             <p>
+              抓住产后42天黄金修复期 
+              <br /> 
               专业 · 温暖 · 一对一定制
               <br />
               从孕期到产后，陪你找回舒适、从容的自己。
@@ -463,7 +468,7 @@ export default function Home() {
                 <p className="empty">
                   {loading
                     ? "正在查询可预约时间…"
-                    : "当天暂未开放预约，请选择有标记的日期。"}
+                    : "当天预约已满，请选择其他开放时间。"}
                 </p>
               )}
             </div>
@@ -578,7 +583,7 @@ export default function Home() {
             <Flower2 size={32} />
             <h2 id="assessment-reminder-title">请先预约一对一免费评估</h2>
             <p>
-              「{serviceReminder}」仅作护理内容介绍，不能直接预约。请先预约 1.5
+              「{serviceReminder}」仅作护理内容介绍。请先预约 1.5
               小时的一对一免费评估，再根据你的情况安排适合的护理。
             </p>
             <button
@@ -724,7 +729,7 @@ export default function Home() {
                       {Array.from({length:calendarEnd-calendarStart},(_,i)=><span style={{top:i*60}} key={i}>{String(calendarStart+i).padStart(2,"0")}:00</span>)}
                     </div>
                     {week.map(day=><div className="schedule-day" key={day.date} style={{height:(calendarEnd-calendarStart)*60}}>
-                      {calendarSlots.filter(s=>s.date===day.date).map(s=><button type="button" className={"calendar-slot "+(s.booking_id?"booked":"")} key={s.id} style={{top:minutes(s.time)-calendarStart*60,height:88}} onClick={()=>setCalendarDetail(s.id)}>
+                      {calendarSlots.filter(s=>s.date===day.date).map(s=><button type="button" className={"calendar-slot "+(s.booking_id?"booked":"")} key={s.id} style={{top:minutes(s.time)-calendarStart*60,height:88}} onClick={()=>{setCalendarDetail(s.id);setRescheduleDate(s.date);setRescheduleTime(s.time);}}>
                         <strong>{timeRange(s.time)}</strong><span>{s.booking_id ? "已预约" : "可预约"}</span>
                       </button>)}
                     </div>)}
@@ -733,11 +738,22 @@ export default function Home() {
                 {detailSlot && <section className="calendar-detail" aria-label="预约时段详情">
                   <strong>{detailSlot.date} · {timeRange(detailSlot.time)}</strong>
                   <p>{detailSlot.booking_id ? `${detailSlot.name} · ${detailSlot.phone}` : "一对一免费评估 · 可预约"}</p>
+                  {detailSlot.booking_id && <form className="range-row" onSubmit={async e=>{
+                    e.preventDefault();
+                    if(await manage({action:"reschedule",id:detailSlot.id,date:rescheduleDate,time:rescheduleTime})) {
+                      if(rescheduleDate < week[0].date || rescheduleDate > week[6].date) {setWeek(weekDays(rescheduleDate));setCustomWeek(false);}
+                    }
+                  }}>
+                    <label>预约日期<input type="date" required min={localDate()} value={rescheduleDate} disabled={busy} onChange={e=>setRescheduleDate(e.target.value)} /></label>
+                    <label>开始时间<input type="time" required max="22:30" value={rescheduleTime} disabled={busy} onChange={e=>setRescheduleTime(e.target.value)} /></label>
+                    <button className="primary" disabled={busy}>保存预约时间</button>
+                    <p>评估仍为 1.5 小时，顾客信息及预约编号保留。</p>
+                  </form>}
                   <button type="button" disabled={busy} onClick={()=>{
                     if(detailSlot.booking_id && !window.confirm("确认取消该预约？取消后该时段将关闭。")) return;
                     manage({action:detailSlot.booking_id?"cancel":"toggle",id:detailSlot.id});setCalendarDetail("");
                   }}>{detailSlot.booking_id ? "取消预约" : "关闭此时段"}</button>
-                  <button type="button" onClick={()=>setCalendarDetail("")}>收起</button>
+
                 </section>}
 
               </>

@@ -58,6 +58,7 @@ export const actionSchema = z.discriminatedUnion("action", [
   })).min(1).max(12), })).length(7) }),
   z.object({ action: z.literal("preset"), date, endDate: date }),
   z.object({ action: z.literal("add"), date, time }),
+  z.object({ action: z.literal("reschedule"), id, date, time }),
   z.object({ action: z.literal("move"), id, date, time }),
   z.object({ action: z.literal("toggle"), id }),
   z.object({ action: z.literal("cancel"), id }),
@@ -208,6 +209,16 @@ export async function perform(pool: Pool, action: Action) {
         [slot.id],
       );
       return { ok: true };
+    }
+    if (action.action === "reschedule") {
+      if (!slot.booking_id) throw new HttpError(409, "此时段没有预约，请刷新日历");
+      ensureFuture(action.date, action.time);
+      // Reuse an empty destination without changing the booking identity.
+      await db.query("DELETE FROM slots WHERE date=$1 AND start_time=$2 AND id<>$3 AND booking_id IS NULL", [action.date, action.time, slot.id]);
+      if (await overlaps(db, action.date, action.time, slot.id))
+        throw new HttpError(409, "时间与其他时段重叠，请选择空闲时间或现有开放时段的开始时间");
+      await db.query("UPDATE slots SET date=$1,start_time=$2,updated_at=now() WHERE id=$3", [action.date, action.time, slot.id]);
+      return {ok:true,message:"预约时间已修改，日历已同步更新。"};
     }
     if (slot.booking_id)
       throw new HttpError(409, "已预约时段不能直接修改，请先联系顾客处理预约");
