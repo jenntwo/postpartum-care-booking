@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import {
-  PRESET_TIMES,
   ASSESSMENT_NAME,
   timeRange,
-  endTime,
+  minutes,
 } from "../../shared/booking-config.js";
 import {
   Flower2,
@@ -77,7 +76,14 @@ const localDate = () =>
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
+const weekDays = (start: string) => Array.from({length:7}, (_,i) => ({
+  date: new Date(Date.parse(start)+i*86400000).toISOString().slice(0,10),
+  ranges: [{start: "10:00", end: "19:00"}], enabled: true,
+}));
 export default function Home() {
+  const [calendarDetail, setCalendarDetail] = useState("");
+  const [week, setWeek] = useState(() => weekDays(localDate()));
+  const [customWeek, setCustomWeek] = useState(false);
   const [admin, setAdmin] = useState(false),
     [password, setPassword] = useState(""),
     [logged, setLogged] = useState(false),
@@ -99,11 +105,11 @@ export default function Home() {
     } | null>(null),
     [consent, setConsent] = useState(false),
     [month, setMonth] = useState(localDate().slice(0, 7)),
-    [addDate, setAddDate] = useState(localDate()),
-    [addTime, setAddTime] = useState("10:00"),
-    [notice, setNotice] = useState(""),
-    [endDate, setEndDate] = useState(localDate()),
-    [editingId, setEditingId] = useState("");
+    [notice, setNotice] = useState("");
+  const calendarSlots = records.filter(s => s.date >= week[0].date && s.date <= week[6].date && (s.available || s.booking_id));
+  const calendarStart = Math.floor(Math.min(600,...calendarSlots.map(s=>minutes(s.time)))/60);
+  const calendarEnd = Math.ceil(Math.max(1140,...calendarSlots.map(s=>minutes(s.time)+90))/60);
+  const detailSlot = calendarSlots.find(s=>s.id===calendarDetail);
   async function api(body?: object, isAdmin = false) {
     const res = await fetch(
       "/api/booking" + (!body && isAdmin ? "?admin=1" : ""),
@@ -156,7 +162,6 @@ export default function Home() {
     setNotice("");
     try {
       const result = await api(body, true);
-      setEditingId("");
       setRecords((await api(undefined, true)).slots);
       await refresh();
       setNotice(result.message || "已保存");
@@ -687,161 +692,54 @@ export default function Home() {
                     开放时段
                   </span>
                 </div>
-                <h3>提前开放预约时段</h3>
-                <p>
-                  预设每天 10:00–19:00，每次评估 1.5 小时。选择日期范围（最多 31
-                  天）即可批量开放；之后可逐个关闭或调整。已有预约不受影响。
-                </p>
-                <div className="preset-list">
-                  {PRESET_TIMES.map((t) => (
-                    <span key={t}>{timeRange(t)}</span>
-                  ))}
-                </div>
-                <form
-                  className="add-slot"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    manage({ action: "preset", date: addDate, endDate });
-                  }}
-                >
-                  <label>
-                    开始日期
-                    <input
-                      type="date"
-                      required
-                      min={localDate()}
-                      value={addDate}
-                      onChange={(e) => {
-                        setAddDate(e.target.value);
-                        if (endDate < e.target.value)
-                          setEndDate(e.target.value);
-                      }}
-                    />
-                  </label>
-                  <label>
-                    结束日期
-                    <input
-                      type="date"
-                      required
-                      min={addDate}
-                      value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                    />
-                  </label>
-                  <button className="primary" disabled={busy}>
-                    批量开放
-                  </button>
-                </form>
-                <h3>{editingId ? "调整时段" : "自定义可预约时间"}</h3>
-                <p>
-                  可更改日期和开始时间，每个时段自动占用 90
-                  分钟。不能与其他开放或已预约时段重叠。时间按洛杉矶时区显示。
-                </p>
-                <form
-                  className="add-slot"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    manage({
-                      action: editingId ? "move" : "add",
-                      id: editingId,
-                      date: addDate,
-                      time: addTime,
-                    });
-                  }}
-                >
-                  <label>
-                    日期
-                    <input
-                      type="date"
-                      required
-                      min={localDate()}
-                      value={addDate}
-                      onChange={(e) => setAddDate(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    开始时间
-                    <input
-                      type="time"
-                      required
-                      max="22:30"
-                      value={addTime}
-                      onChange={(e) => setAddTime(e.target.value)}
-                    />
-                    <small className="end-hint">结束：{endTime(addTime)}</small>
-                  </label>
-                  <button className="primary" disabled={busy}>
-                    {editingId ? "保存调整" : "开放预约"}
-                  </button>
-                  {editingId && (
-                    <button type="button" onClick={() => setEditingId("")}>
-                      取消调整
-                    </button>
-                  )}
-                </form>
-                <h3>
-                  时段与预约 <small>· {records.length}</small>
-                </h3>
-                <div className="records">
-                  {!records.length && (
-                    <p className="empty">
-                      还没有时段。添加一个时间，顾客就可以预约。
-                    </p>
-                  )}
-                  {records.map((s) => (
-                    <div className="record" key={s.id}>
-                      <div>
-                        <strong>
-                          {s.date} · {timeRange(s.time)}
-                        </strong>
-                        <p>
-                          {s.booking_id
-                            ? `${s.name} · ${s.phone}`
-                            : s.available
-                              ? "开放预约"
-                              : "已关闭"}
-                        </p>
-                        {s.service && <small>{s.service}</small>}
-                      </div>
-                      <div className="record-actions">
-                        {!s.booking_id && (
-                          <button
-                            disabled={busy}
-                            onClick={() => {
-                              setEditingId(s.id);
-                              setAddDate(s.date);
-                              setAddTime(s.time);
-                              setNotice(
-                                "请在上方修改日期或开始时间，再点击保存调整",
-                              );
-                            }}
-                          >
-                            调整时间
-                          </button>
-                        )}
-                        <button
-                          disabled={busy}
-                          onClick={() => {
-                            if (s.booking_id) {
-                              if (
-                                window.confirm(
-                                  "确认取消此预约？该时段将关闭，需重新开放才能预约。",
-                                )
-                              )
-                                manage({ action: "cancel", id: s.id });
-                            } else manage({ action: "toggle", id: s.id });
-                          }}
-                        >
-                          {s.booking_id
-                            ? "取消预约"
-                            : s.available
-                              ? "关闭时段"
-                              : "重新开放"}
-                        </button>
+                <h3>未来一周开放时间</h3>
+                <p>默认每天 10:00–19:00。确认后才会开放预约，每次评估 1.5 小时。也可以逐天设置时间或休息。时间均为洛杉矶时间。</p>
+                <p>保存会替换这七天未预约的开放时段，已有预约保留；不足 1.5 小时的尾段不开放。</p>
+                <label>一周开始日期<input type="date" min={localDate()} value={week[0].date} disabled={busy} onChange={e => { if(e.target.value) setWeek(weekDays(e.target.value)); }} /></label>
+                <form className="week-schedule" onSubmit={e => {e.preventDefault(); manage({action:"week",days:week});}}>
+                  {customWeek ? week.map((day,i) => (
+                    <div className="week-row" key={day.date}>
+                      <strong>{day.date} {new Intl.DateTimeFormat("zh-CN",{weekday:"short",timeZone:"UTC"}).format(new Date(day.date))}</strong>
+                      <label><input type="checkbox" checked={day.enabled} disabled={busy} onChange={e => setWeek(week.map((d,j) => j===i ? {...d,enabled:e.target.checked}:d))} />开放</label>
+                      <div className="day-ranges">
+                        {day.ranges.map((range,k) => <div className="range-row" key={k}>
+                          <label>从<input aria-label={`${day.date} 第${k+1}段开始`} type="time" required disabled={!day.enabled || busy} value={range.start} onChange={e => setWeek(week.map((d,j) => j===i ? {...d,ranges:d.ranges.map((r,n)=>n===k?{...r,start:e.target.value}:r)}:d))} /></label>
+                          <label>到<input aria-label={`${day.date} 第${k+1}段结束`} type="time" required disabled={!day.enabled || busy} value={range.end} onChange={e => setWeek(week.map((d,j) => j===i ? {...d,ranges:d.ranges.map((r,n)=>n===k?{...r,end:e.target.value}:r)}:d))} /></label>
+                          <button type="button" disabled={busy || !day.enabled || day.ranges.length===1} onClick={()=>setWeek(week.map((d,j)=>j===i?{...d,ranges:d.ranges.filter((_,n)=>n!==k)}:d))}>删除</button>
+                        </div>)}
+                        <button type="button" disabled={busy || !day.enabled || day.ranges.length>=12} onClick={()=>setWeek(week.map((d,j)=>j===i?{...d,ranges:[...d.ranges,{start:"",end:""}]}:d))}>＋ 添加时间段</button>
                       </div>
                     </div>
-                  ))}
+                  )) : <p className="week-default">{week[0].date} 至 {week[6].date} · 每天 10:00–19:00</p>}
+                  <button className="primary" disabled={busy}>{busy ? "保存中…" : customWeek ? "确认并保存一周安排" : "确认开放每天 10:00–19:00"}</button>
+                  <button type="button" disabled={busy} onClick={() => {setWeek(weekDays(week[0].date)); setCustomWeek(!customWeek);}}>{customWeek ? "恢复默认时间" : "不使用默认，逐天自选时间"}</button>
+                </form>
+                <h3>已保存的预约周历</h3>
+                <p>粉色：可预约 · 深色：已预约 · 空白：未开放。每天可设置多个时间段，例如 10:00–13:00、15:00–19:00。</p>
+                <div className="schedule-scroll">
+                  <div className="schedule-calendar">
+                    <div className="calendar-corner">洛杉矶时间</div>
+                    {week.map(day=><div className="schedule-heading" key={day.date}>{day.date.slice(5)}<br/>{new Intl.DateTimeFormat("zh-CN",{weekday:"short",timeZone:"UTC"}).format(new Date(day.date))}</div>)}
+                    <div className="schedule-hours" style={{height:(calendarEnd-calendarStart)*60}}>
+                      {Array.from({length:calendarEnd-calendarStart},(_,i)=><span style={{top:i*60}} key={i}>{String(calendarStart+i).padStart(2,"0")}:00</span>)}
+                    </div>
+                    {week.map(day=><div className="schedule-day" key={day.date} style={{height:(calendarEnd-calendarStart)*60}}>
+                      {calendarSlots.filter(s=>s.date===day.date).map(s=><button type="button" className={"calendar-slot "+(s.booking_id?"booked":"")} key={s.id} style={{top:minutes(s.time)-calendarStart*60,height:88}} onClick={()=>setCalendarDetail(s.id)}>
+                        <strong>{timeRange(s.time)}</strong><span>{s.booking_id ? "已预约" : "可预约"}</span>
+                      </button>)}
+                    </div>)}
+                  </div>
                 </div>
+                {detailSlot && <section className="calendar-detail" aria-label="预约时段详情">
+                  <strong>{detailSlot.date} · {timeRange(detailSlot.time)}</strong>
+                  <p>{detailSlot.booking_id ? `${detailSlot.name} · ${detailSlot.phone}` : "一对一免费评估 · 可预约"}</p>
+                  <button type="button" disabled={busy} onClick={()=>{
+                    if(detailSlot.booking_id && !window.confirm("确认取消该预约？取消后该时段将关闭。")) return;
+                    manage({action:detailSlot.booking_id?"cancel":"toggle",id:detailSlot.id});setCalendarDetail("");
+                  }}>{detailSlot.booking_id ? "取消预约" : "关闭此时段"}</button>
+                  <button type="button" onClick={()=>setCalendarDetail("")}>收起</button>
+                </section>}
+
               </>
             )}
             {error && (

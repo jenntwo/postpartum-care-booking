@@ -51,6 +51,11 @@ export const actionSchema = z.discriminatedUnion("action", [
       .regex(/^\+?[\d\s()-]{7,25}$/),
     service: z.literal(ASSESSMENT_NAME),
   }),
+  z.object({ action: z.literal("week"), days: z.array(z.object({
+    date, enabled: z.boolean(),
+    ranges: z.array(z.object({ start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  })).min(1).max(12), })).length(7) }),
   z.object({ action: z.literal("preset"), date, endDate: date }),
   z.object({ action: z.literal("add"), date, time }),
   z.object({ action: z.literal("move"), id, date, time }),
@@ -138,6 +143,35 @@ export async function perform(pool: Pool, action: Action) {
         [action.name, action.phone, action.service, bookingId, slot.id],
       );
       return { ok: true, bookingId };
+    }
+    if (action.action === "week") {
+      const days = [...action.days].sort((a,b) => a.date.localeCompare(b.date));
+      if (days[0].date < now().slice(0,10) || days.some((d,i) =>
+        Date.parse(d.date) !== Date.parse(days[0].date) + i * 86400000 ||
+        (d.enabled && d.ranges.some(r => minutes(r.end) - minutes(r.start) < DURATION))))
+        throw new HttpError(400, "请选择从今天起连续七天；开放时间至少为 1.5 小时");
+      for (const day of days) {
+        if (!day.enabled) continue;
+        day.ranges.sort((a,b) => a.start.localeCompare(b.start));
+        if (day.ranges.some((r,i) => i > 0 && r.start < day.ranges[i-1].end))
+          throw new HttpError(400, "同一天的开放时间段不能重叠");
+      }
+      let opened = 0;
+      let skipped = 0;
+      for (const day of days) {
+        await db.query("UPDATE slots SET available=false,updated_at=now() WHERE date=$1 AND booking_id IS NULL", [day.date]);
+        if (!day.enabled) continue;
+        for (const range of day.ranges) for (let m = minutes(range.start); m + DURATION <= minutes(range.end); m += DURATION) {
+          const time = `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+          if (!future(day.date,time)) continue;
+          if (await overlaps(db,day.date,time)) { skipped++; continue; }
+          await db.query(`INSERT INTO slots(id,date,start_time) VALUES($1,$2,$3)
+            ON CONFLICT(date,start_time) DO UPDATE SET available=true,updated_at=now()
+            WHERE slots.booking_id IS NULL`, [randomUUID(),day.date,time]);
+          opened++;
+        }
+      }
+      return {ok:true,message:`已保存一周安排，开放 ${opened} 个时段。已有预约保留，${skipped} 个重叠时段已跳过。`};
     }
     if (action.action === "preset") {
       const count =

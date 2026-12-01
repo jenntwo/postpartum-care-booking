@@ -1343,3 +1343,23 @@ footer button {
 .service-card > p {
   white-space: pre-line;
 }
+
+.week-schedule { display: grid; gap: 14px; margin: 20px 0 30px; }
+.week-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px; background: #fff5f7; border-radius: 12px; }
+.week-row label { display: flex; align-items: center; gap: 6px; }
+.week-row input[type="checkbox"] { width: auto; }
+.week-row input[type="time"] { width: 115px; }
+.week-default { padding: 18px; background: #fff5f7; border-radius: 12px; }
+
+.day-ranges { display: grid; gap: 10px; width: 100%; }
+.range-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.schedule-scroll { overflow: auto; max-height: 680px; margin-top: 20px; border: 1px solid #ead7dd; border-radius: 12px; }
+.schedule-calendar { display: grid; grid-template-columns: 80px repeat(7,minmax(115px,1fr)); min-width: 900px; }
+.schedule-heading,.calendar-corner { text-align:center; padding:12px 4px; background:#fff2f6; position:sticky; top:0; z-index:2; border-bottom:1px solid #ead7dd; }
+.schedule-hours,.schedule-day { position:relative; background:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,#efeaed 59px,#efeaed 60px); }
+.schedule-day { border-left:1px solid #efeaed; }
+.schedule-hours span { position:absolute; left:8px; font-size:12px; }
+.calendar-slot { position:absolute; left:4px; right:4px; background:#f7dce7; color:#69384d; border:1px solid #ecc4d4; border-radius:7px; padding:7px; display:flex; flex-direction:column; gap:8px; text-align:left; font-size:12px; }
+.calendar-slot.booked { background:#79495e; color:white; }
+.calendar-detail { padding:18px; background:#fff2f6; margin-top:15px; border-radius:12px; }
+.calendar-detail button { margin-right:12px; }
